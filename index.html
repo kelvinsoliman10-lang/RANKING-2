@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>ZUB4ST4 Overlay</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: 'Press Start 2P', cursive;
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #overlay {
+    width: 360px; height: 640px; /* 9:16 */
+    border: 10px solid;
+    border-image: linear-gradient(270deg, red, orange, yellow, green, blue, violet, red) 1;
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(255,255,255,0.5);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #111;
+  }
+
+  h1#title {
+    text-align: center;
+    color: #fff;
+    font-size: 28px;
+    text-shadow: 0 0 10px #fff;
+    margin: 10px 0 0 0;
+    animation: glow 2s infinite alternate;
+  }
+
+  @keyframes glow {
+    0% { text-shadow: 0 0 5px #fff, 0 0 10px #f0f, 0 0 20px #0ff;}
+    100% { text-shadow: 0 0 20px #fff, 0 0 40px #f0f, 0 0 60px #0ff;}
+  }
+
+  #timer {
+    font-size: 48px;
+    color: #fff;
+    text-align: center;
+    margin: 20px 0;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 5px 10px;
+    color: #fff;
+    font-size: 18px;
+    transition: all 0.5s ease;
+  }
+
+  .top img.avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    margin-right: 10px;
+    border: 2px solid #fff;
+  }
+
+  .top .crown {
+    margin-left: 10px;
+    font-size: 22px;
+    animation: bounce 0.5s ease;
+  }
+
+  @keyframes bounce {
+    0% { transform: translateY(-10px); }
+    50% { transform: translateY(5px); }
+    100% { transform: translateY(0); }
+  }
+
+  #controls {
+    position: absolute;
+    right: -150px; top: 50px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #controls button, #controls input {
+    margin: 5px 0;
+    font-size: 14px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+  }
+
+  #controls button { background: #222; color: #fff; }
+  #controls input { width: 50px; text-align: center; }
+
+  /* Animaciones RGB de fondo */
+  @keyframes borderRGB {
+    0% { border-color: red; }
+    14% { border-color: orange; }
+    28% { border-color: yellow; }
+    42% { border-color: green; }
+    56% { border-color: blue; }
+    70% { border-color: indigo; }
+    84% { border-color: violet; }
+    100% { border-color: red; }
+  }
+  #overlay {
+    animation: borderRGB 5s linear infinite;
+  }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <h1 id="title">ZUB4ST4</h1>
+  <div id="timer">00:00</div>
+  <div id="tops">
+    <div class="top" id="top1"><img class="avatar" src="" alt="Top1">Top 1<span class="crown">👑</span></div>
+    <div class="top" id="top2"><img class="avatar" src="" alt="Top2">Top 2<span class="crown">🥈</span></div>
+    <div class="top" id="top3"><img class="avatar" src="" alt="Top3">Top 3<span class="crown">🥉</span></div>
+  </div>
+  <div id="controls">
+    <label>Minutos: <input type="number" id="minutes" value="5"></label>
+    <button onclick="startTimer()">Iniciar</button>
+    <button onclick="pauseTimer()">Pausar</button>
+    <button onclick="resetTimer()">Reiniciar</button>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+<script>
+let socket = io("https://tu-servidor-bot.com"); // Cambia a tu URL de tu bot.js que emite datos
+let tops = [null, null, null]; // top1, top2, top3
+let timerInterval;
+let timeLeft = 0;
+
+function updateTimerDisplay() {
+  let m = Math.floor(timeLeft/60).toString().padStart(2,'0');
+  let s = (timeLeft%60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+}
+
+function startTimer(){
+  let minutes = parseInt(document.getElementById('minutes').value);
+  if(isNaN(minutes) || minutes <=0) return;
+  timeLeft = minutes * 60;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(timeLeft <=0){
+      clearInterval(timerInterval);
+      // Animación ganador
+      document.getElementById('top1').style.transform = 'scale(1.5)';
+      setTimeout(()=>{document.getElementById('top1').style.transform='scale(1)';},1000);
+    } else {
+      timeLeft--;
+    }
+    updateTimerDisplay();
+  },1000);
+}
+
+function pauseTimer(){
+  clearInterval(timerInterval);
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  timeLeft = 0;
+  updateTimerDisplay();
+}
+
+// Recibir datos del bot
+socket.on('updateTop', data=>{
+  // data = [{name:'Pedro', avatar:'url', amount:5000}, ...]
+  for(let i=0;i<3;i++){
+    if(data[i]){
+      document.querySelector(`#top${i+1} img`).src = data[i].avatar || '';
+      document.querySelector(`#top${i+1}`).childNodes[1].textContent = data[i].name + ' ';
+      document.querySelector(`#top${i+1} .crown`).textContent = i===0?'👑':i===1?'🥈':'🥉';
+      document.querySelector(`#top${i+1}`).style.animation='bounce 0.5s';
+      setTimeout(()=>{document.querySelector(`#top${i+1}`).style.animation='';},500);
+    }
+  }
+});
+</script>
+</body>
+</html>
